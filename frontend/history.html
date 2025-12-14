@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-Historie - Alle generierten Texte</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container { 
+            max-width: 1400px;
+            margin: auto;
+            background: #fff;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .stats-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-around;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-item .value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .stat-item .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .filters {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+        .filters button {
+            padding: 0.5rem 1rem;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .filters button.active {
+            background: #667eea;
+            color: white;
+        }
+        .text-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+        .text-card {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .text-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+        .text-card.rated {
+            border-color: #28a745;
+        }
+        .text-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1rem;
+        }
+        .text-card h3 {
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        .style-badge {
+            padding: 0.25rem 0.75rem;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .text-preview {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            max-height: 100px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+        .text-meta {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 0.75rem;
+        }
+        .rating-display {
+            color: #ffc107;
+            font-size: 1.2rem;
+        }
+        .unrated-badge {
+            color: #dc3545;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .text-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .close-btn {
+            font-size: 2rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #666;
+        }
+        .full-text {
+            white-space: pre-wrap;
+            line-height: 1.8;
+            color: #444;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+        .rating-section {
+            background: #fff3cd;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+        .rating-stars {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .star {
+            font-size: 2.5rem;
+            cursor: pointer;
+            color: #ddd;
+            transition: color 0.2s;
+        }
+        .star:hover, .star.active {
+            color: #ffc107;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Zurück zur Hauptseite</a>
+        
+        <h1>📚 Alle generierten Produkttexte</h1>
+        
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="value" id="totalTexts">-</div>
+                <div class="label">Gesamt</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="ratedTexts">-</div>
+                <div class="label">Bewertet</div>
+            </div>
+            <div class="stat-item">
+                <div class="value" id="unratedTexts">-</div>
+                <div class="label">Unbewertet</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <button class="active" onclick="filterTexts('all')">Alle</button>
+            <button onclick="filterTexts('unrated')">Nur unbewertet</button>
+            <button onclick="filterTexts('rated')">Nur bewertet</button>
+            <button onclick="filterTexts('professional')">Professional</button>
+            <button onclick="filterTexts('casual')">Casual</button>
+            <button onclick="filterTexts('technical')">Technical</button>
+            <button onclick="filterTexts('marketing')">Marketing</button>
+        </div>
+
+        <div id="textGrid" class="text-grid">
+            <p style="text-align: center; color: #666; padding: 2rem;">
+                Lade Texte...
+            </p>
+        </div>
+    </div>
+
+    <!-- Modal für Details -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle"></h2>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+            
+            <p id="modalMeta" class="text-meta"></p>
+            
+            <div class="full-text" id="modalText"></div>
+            
+            <div class="rating-section">
+                <h3>Bewertung abgeben</h3>
+                <div class="rating-stars" id="modalRatingStars">
+                    <span class="star" onclick="rateText(1)">★</span>
+                    <span class="star" onclick="rateText(2)">★</span>
+                    <span class="star" onclick="rateText(3)">★</span>
+                    <span class="star" onclick="rateText(4)">★</span>
+                    <span class="star" onclick="rateText(5)">★</span>
+                </div>
+                <div id="modalFeedback"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allTexts = [];
+        let currentFilter = 'all';
+        let currentTextId = null;
+
+        async function loadTexts() {
+            try {
+                const response = await fetch('/text-history?limit=100');
+                const data = await response.json();
+                allTexts = data.texts;
+                
+                // Update stats
+                const stats = await fetch('/text-history-stats').then(r => r.json());
+                document.getElementById('totalTexts').innerText = stats.total;
+                document.getElementById('ratedTexts').innerText = stats.rated;
+                document.getElementById('unratedTexts').innerText = stats.unrated;
+                
+                displayTexts();
+            } catch (error) {
+                console.error('Error loading texts:', error);
+                document.getElementById('textGrid').innerHTML = 
+                    '<p style="color: red; text-align: center;">Fehler beim Laden der Texte</p>';
+            }
+        }
+
+        function displayTexts() {
+            const filtered = allTexts.filter(text => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'unrated') return !text.feedback_given;
+                if (currentFilter === 'rated') return text.feedback_given;
+                return text.style === currentFilter;
+            });
+
+            const grid = document.getElementById('textGrid');
+            
+            if (filtered.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; color: #666;">Keine Texte gefunden</p>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(text => `
+                <div class="text-card ${text.feedback_given ? 'rated' : ''}" onclick="showModal('${text.id}')">
+                    <div class="text-card-header">
+                        <h3>${text.product_name}</h3>
+                        <span class="style-badge">${text.style}</span>
+                    </div>
+                    
+                    <div class="text-meta">
+                        ${new Date(text.timestamp).toLocaleString('de-DE')}
+                    </div>
+                    
+                    <div class="text-preview">
+                        ${text.product_description.substring(0, 200)}...
+                    </div>
+                    
+                    ${text.feedback_given 
+                        ? `<div class="rating-display">${'★'.repeat(text.rating || 0)}${'☆'.repeat(5 - (text.rating || 0))}</div>`
+                        : `<div class="unrated-badge">⚠️ Noch nicht bewertet</div>`
+                    }
+                </div>
+            `).join('');
+        }
+
+        function filterTexts(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            displayTexts();
+        }
+
+        function showModal(textId) {
+            const text = allTexts.find(t => t.id === textId);
+            if (!text) return;
+
+            currentTextId = textId;
+            
+            document.getElementById('modalTitle').innerText = text.product_name;
+            document.getElementById('modalMeta').innerText = 
+                `Style: ${text.style} | Erstellt: ${new Date(text.timestamp).toLocaleString('de-DE')}`;
+            document.getElementById('modalText').innerText = text.product_description;
+            
+            // Set current rating
+            const stars = document.querySelectorAll('#modalRatingStars .star');
+            stars.forEach((star, index) => {
+                if (text.rating && index < text.rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+            
+            if (text.feedback_given) {
+                document.getElementById('modalFeedback').innerHTML = 
+                    `<div class="alert alert-success">✓ Bereits bewertet mit ${text.rating} Sternen</div>`;
+            } else {
+                document.getElementById('modalFeedback').innerHTML = '';
+            }
+            
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            currentTextId = null;
+        }
+
+        async function rateText(rating) {
+            if (!currentTextId) return;
+
+            const text = allTexts.find(t => t.id === currentTextId);
+            if (!text) return;
+
+            try {
+                // Update rating stars
+                const stars = document.querySelectorAll('#modalRatingStars .star');
+                stars.forEach((star, index) => {
+                    if (index < rating) {
+                        star.classList.add('active');
+                    } else {
+                        star.classList.remove('active');
+                    }
+                });
+
+                // Submit feedback
+                const response = await fetch('/submit-feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_name: text.product_name,
+                        generated_text: text.product_description,
+                        rating: rating
+                    })
+                });
+
+                const data = await response.json();
+                
+                document.getElementById('modalFeedback').innerHTML = 
+                    `<div class="alert alert-success">${data.message}</div>`;
+                
+                // Update local data
+                text.rating = rating;
+                text.feedback_given = true;
+                
+                // Reload nach 1 Sekunde
+                setTimeout(() => {
+                    loadTexts();
+                    closeModal();
+                }, 1000);
+
+            } catch (error) {
+                console.error('Error submitting rating:', error);
+                alert('Fehler beim Speichern der Bewertung');
+            }
+        }
+
+        // Close modal on outside click
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') closeModal();
+        });
+
+        // Load texts on page load
+        loadTexts();
+    </script>
+</body>
+</html>

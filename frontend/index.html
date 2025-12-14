@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produkt-Informations-Assistent</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f4f9; color: #333; margin: 0; padding: 2rem; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #444; }
+        input[type="text"] { width: calc(100% - 90px); padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 15px; border: none; background-color: #007bff; color: white; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #results { margin-top: 1.5rem; background: #eee; padding: 1rem; border-radius: 4px; white-space: pre-wrap; }
+        .loader { display: none; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Produkt-Informations-Assistent</h1>
+        <p>Geben Sie einen Produktnamen ein, um Informationen zu suchen und zusammenfassen zu lassen.</p>
+        
+        <div style="margin-bottom: 1rem;">
+            <a href="/history.html" style="display: inline-block; padding: 0.5rem 1rem; background: #28a745; color: white; text-decoration: none; border-radius: 4px; font-weight: 600;">
+                📚 Alle generierten Texte anzeigen & bewerten
+            </a>
+            <a href="/webshop.html" style="display: inline-block; padding: 0.5rem 1rem; background: #667eea; color: white; text-decoration: none; border-radius: 4px; font-weight: 600; margin-left: 0.5rem;">
+                🛍️ Webshop-Text Generator
+            </a>
+        </div>
+        
+        <div>
+            <input type="text" id="productName" placeholder="z.B. iPhone 15 Pro">
+            <button onclick="processProduct()">Suchen</button>
+        </div>
+        <div id="loader" class="loader">Wird verarbeitet...</div>
+        <h2>Ergebnis</h2>
+        <div id="results">
+            Hier wird die Zusammenfassung angezeigt...
+        </div>
+    </div>
+    <script>
+        async function processProduct() {
+            const productName = document.getElementById('productName').value;
+            if (!productName) {
+                alert('Bitte geben Sie einen Produktnamen ein.');
+                return;
+            }
+
+            const resultsDiv = document.getElementById('results');
+            const loader = document.getElementById('loader');
+            
+            resultsDiv.innerText = '';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch('/process-product', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ product_name: productName }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP-Fehler! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                resultsDiv.innerText = data.summary;
+
+            } catch (error) {
+                resultsDiv.innerText = 'Ein Fehler ist aufgetreten: ' + error.message;
+                console.error('Fehler:', error);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

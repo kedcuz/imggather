@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webshop Produkttext-Generator mit KI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container { 
+            max-width: 1200px;
+            margin: auto;
+            background: #fff;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { 
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+        .tab:hover { color: #667eea; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #444;
+            font-weight: 600;
+        }
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            min-height: 120px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        button {
+            padding: 0.75rem 2rem;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        .loader.active { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result-box {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+            display: none;
+        }
+        .result-box.active { display: block; }
+        .result-box h3 {
+            color: #333;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #667eea;
+        }
+        .result-content {
+            white-space: pre-wrap;
+            line-height: 1.8;
+            color: #444;
+        }
+        #technicalSpecs h3 {
+            color: #667eea;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            margin-top: 0;
+        }
+        #technicalSpecs h4 {
+            color: #555;
+            font-size: 1.1rem;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        #technicalSpecs ul {
+            list-style: none;
+            padding: 0;
+            margin: 0.5rem 0 1rem 0;
+        }
+        #technicalSpecs li {
+            padding: 0.5rem;
+            background: #f0f0f0;
+            margin-bottom: 0.3rem;
+            border-radius: 4px;
+        }
+        #technicalSpecs li strong {
+            color: #667eea;
+            margin-right: 0.5rem;
+        }
+        .seo-box {
+            background: #e8f4f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border-left: 4px solid #667eea;
+        }
+        .seo-box p {
+            margin: 0.5rem 0;
+        }
+        .seo-box strong {
+            color: #667eea;
+        }
+        .feedback-section {
+            background: #fff3cd;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+        .rating-stars {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .star {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #ddd;
+            transition: color 0.2s;
+        }
+        .star:hover, .star.active {
+            color: #ffc107;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-card h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.9;
+        }
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .copy-btn {
+            background: #28a745;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+        .copy-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 KI Webshop Produkttext-Generator</h1>
+        <p class="subtitle">Generiert professionelle Produktbeschreibungen mit RAG & lokalem LLM</p>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('generate')">📝 Text generieren</button>
+            <button class="tab" onclick="switchTab('history')">📚 Text-Historie</button>
+            <button class="tab" onclick="switchTab('feedback')">⭐ Feedback geben</button>
+            <button class="tab" onclick="switchTab('stats')">📊 Statistiken</button>
+        </div>
+
+        <!-- TAB 1: Text generieren -->
+        <div id="generate-tab" class="tab-content active">
+            <div class="input-group">
+                <label for="productName">Produktname</label>
+                <input type="text" id="productName" placeholder="z.B. iPhone 15 Pro, ThinkPad X1 Carbon, Sony WH-1000XM5">
+            </div>
+
+            <div class="input-group">
+                <label for="textStyle">Schreibstil</label>
+                <select id="textStyle">
+                    <option value="professional">Professionell & Sachlich</option>
+                    <option value="casual">Locker & Freundlich</option>
+                    <option value="technical">Technisch & Detailliert</option>
+                    <option value="marketing">Marketing & Emotional</option>
+                </select>
+            </div>
+
+            <button onclick="generateWebshopText()">✨ Produkttext generieren</button>
+
+            <div id="loader" class="loader">
+                <div class="spinner"></div>
+                <p>KI generiert Ihren Produkttext...<br>
+                   <small>Suche Informationen, verarbeite PDFs, generiere Text...<br>
+                   Dies kann 1-3 Minuten dauern</small></p>
+            </div>
+
+            <div id="result" class="result-box">
+                <h3>📄 Generierter Produkttext</h3>
+                <div id="productDescription" class="result-content"></div>
+                
+                <div id="technicalSpecs" class="result-content" style="margin-top: 1.5rem;"></div>
+                
+                <div class="seo-box">
+                    <h4><strong>🔍 SEO-Metadaten</strong></h4>
+                    <p><strong>Meta Title:</strong> <span id="seoTitle"></span></p>
+                    <p><strong>Meta Description:</strong> <span id="seoDescription"></span></p>
+                    <p><strong>Keywords:</strong> <span id="seoKeywords"></span></p>
+                </div>
+
+                <button class="copy-btn" onclick="copyToClipboard()">📋 Text kopieren</button>
+                
+                <div class="feedback-section">
+                    <h4>Wie gut ist dieser Text?</h4>
+                    <p>Ihr Feedback hilft dem System besser zu werden!</p>
+                    <div class="rating-stars" id="ratingStars">
+                        <span class="star" onclick="setRating(1)">★</span>
+                        <span class="star" onclick="setRating(2)">★</span>
+                        <span class="star" onclick="setRating(3)">★</span>
+                        <span class="star" onclick="setRating(4)">★</span>
+                        <span class="star" onclick="setRating(5)">★</span>
+                    </div>
+                    <div id="feedbackMessage"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Text-Historie -->
+        <div id="history-tab" class="tab-content">
+            <h3>📚 Alle generierten Texte</h3>
+            <p>Hier sehen Sie alle bisher generierten Texte und können diese nachträglich bewerten.</p>
+            
+            <button onclick="loadHistory()">🔄 Historie aktualisieren</button>
+            
+            <div id="historyContent" style="margin-top: 2rem;">
+                <p style="color: #666;">Klicken Sie auf "Historie aktualisieren"</p>
+            </div>
+        </div>
+
+        <!-- TAB 3: Feedback -->
+        <div id="feedback-tab" class="tab-content">
+            <h3>💬 Detailliertes Feedback</h3>
+            <p>Helfen Sie dem KI-Modell zu lernen, indem Sie strukturiertes Feedback geben.</p>
+
+            <div class="input-group">
+                <label for="fbProductName">Produktname</label>
+                <input type="text" id="fbProductName" placeholder="Produktname">
+            </div>
+
+            <div class="input-group">
+                <label for="fbGeneratedText">Generierter Text</label>
+                <textarea id="fbGeneratedText" placeholder="Der vom System generierte Text"></textarea>
+            </div>
+
+            <h4 style="margin-top: 2rem; color: #667eea;">📊 Strukturierte Bewertung (1-5 Sterne pro Kriterium)</h4>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1.5rem 0;">
+                <div class="input-group">
+                    <label>✍️ Grammatik & Rechtschreibung</label>
+                    <div class="rating-stars" id="grammatikStars">
+                        <span class="star" onclick="setScore('grammatik', 1)">★</span>
+                        <span class="star" onclick="setScore('grammatik', 2)">★</span>
+                        <span class="star" onclick="setScore('grammatik', 3)">★</span>
+                        <span class="star" onclick="setScore('grammatik', 4)">★</span>
+                        <span class="star" onclick="setScore('grammatik', 5)">★</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>📝 Textstruktur (2 Absätze, 4 Sätze)</label>
+                    <div class="rating-stars" id="strukturStars">
+                        <span class="star" onclick="setScore('struktur', 1)">★</span>
+                        <span class="star" onclick="setScore('struktur', 2)">★</span>
+                        <span class="star" onclick="setScore('struktur', 3)">★</span>
+                        <span class="star" onclick="setScore('struktur', 4)">★</span>
+                        <span class="star" onclick="setScore('struktur', 5)">★</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>🎯 FAB-Format (Feature-Advantage-Benefit)</label>
+                    <div class="rating-stars" id="fabStars">
+                        <span class="star" onclick="setScore('fab', 1)">★</span>
+                        <span class="star" onclick="setScore('fab', 2)">★</span>
+                        <span class="star" onclick="setScore('fab', 3)">★</span>
+                        <span class="star" onclick="setScore('fab', 4)">★</span>
+                        <span class="star" onclick="setScore('fab', 5)">★</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>🇩🇪 Deutsche Sprache (keine Anglizismen)</label>
+                    <div class="rating-stars" id="spracheStars">
+                        <span class="star" onclick="setScore('sprache', 1)">★</span>
+                        <span class="star" onclick="setScore('sprache', 2)">★</span>
+                        <span class="star" onclick="setScore('sprache', 3)">★</span>
+                        <span class="star" onclick="setScore('sprache', 4)">★</span>
+                        <span class="star" onclick="setScore('sprache', 5)">★</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>✅ Regelkonformität (keine Preise/URLs)</label>
+                    <div class="rating-stars" id="regelStars">
+                        <span class="star" onclick="setScore('regel', 1)">★</span>
+                        <span class="star" onclick="setScore('regel', 2)">★</span>
+                        <span class="star" onclick="setScore('regel', 3)">★</span>
+                        <span class="star" onclick="setScore('regel', 4)">★</span>
+                        <span class="star" onclick="setScore('regel', 5)">★</span>
+                    </div>
+                </div>
+            </div>
+
+            <h4 style="margin-top: 1.5rem; color: #667eea;">🚨 Probleme gefunden?</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;">
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="fbPreise" style="width: auto;">
+                    <span>💰 Text enthält Preise/Rabatte</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="fbUrls" style="width: auto;">
+                    <span>🔗 Text enthält URLs/Shop-Namen</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="fbNummerierung" style="width: auto;">
+                    <span>🔢 Text hat Nummerierungen (1., 2., ...)</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="fbFliesstext" style="width: auto;">
+                    <span>✍️ Text ist korrekter Fließtext</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="fbSatzanzahl" style="width: auto;">
+                    <span>📊 Korrekte Satzanzahl (2×4)</span>
+                </label>
+            </div>
+
+            <div class="input-group">
+                <label for="fbComment">Kommentar (optional)</label>
+                <textarea id="fbComment" placeholder="Was könnte verbessert werden?"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label for="fbImproved">Ihre verbesserte Version (optional)</label>
+                <textarea id="fbImproved" placeholder="Schreiben Sie hier Ihre optimierte Version des Textes"></textarea>
+            </div>
+
+            <button onclick="submitDetailedFeedback()">📤 Feedback absenden</button>
+            <div id="feedbackResult"></div>
+        </div>
+
+        <!-- TAB 3: Stats -->
+        <div id="stats-tab" class="tab-content">
+            <h3>📊 System-Statistiken</h3>
+            <button onclick="loadStats()">🔄 Statistiken aktualisieren</button>
+            
+            <div id="statsContent">
+                <p style="margin-top: 2rem; color: #666;">Klicken Sie auf "Statistiken aktualisieren"</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentRating = 0;
+        let feedbackRating = 0;
+        let generatedText = '';
+        let currentProductName = '';
+        
+        // Strukturierte Scores
+        let strukturierteScores = {
+            grammatik: 0,
+            struktur: 0,
+            fab: 0,
+            sprache: 0,
+            regel: 0
+        };
+
+        function setScore(category, score) {
+            strukturierteScores[category] = score;
+            const stars = document.querySelectorAll(`#${category}Stars .star`);
+            stars.forEach((star, index) => {
+                if (index < score) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        async function generateWebshopText() {
+            const productName = document.getElementById('productName').value.trim();
+            const style = document.getElementById('textStyle').value;
+            
+            if (!productName) {
+                alert('Bitte geben Sie einen Produktnamen ein.');
+                return;
+            }
+
+            currentProductName = productName;
+            const loader = document.getElementById('loader');
+            const result = document.getElementById('result');
+            
+            result.classList.remove('active');
+            loader.classList.add('active');
+
+            try {
+                const response = await fetch('/generate-webshop-text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_name: productName, style: style })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                generatedText = data.description;
+
+                // Display product description
+                document.getElementById('productDescription').innerText = data.description;
+                
+                // Display automatic quality score
+                if (data.auto_quality_score !== undefined) {
+                    const qualityColor = data.auto_quality_score >= 80 ? '#28a745' : 
+                                        data.auto_quality_score >= 60 ? '#ffc107' : '#dc3545';
+                    const qualityHtml = `
+                        <div class="alert" style="background: ${qualityColor}22; border: 2px solid ${qualityColor}; margin-top: 1rem;">
+                            <h4 style="color: ${qualityColor}; margin-bottom: 0.5rem;">
+                                🤖 Automatische Qualitätsbewertung: ${data.auto_quality_score}/100
+                            </h4>
+                            ${data.auto_evaluation && data.auto_evaluation.issues && data.auto_evaluation.issues.length > 0 ? 
+                                '<p><strong>Gefundene Probleme:</strong></p><ul>' + 
+                                data.auto_evaluation.issues.map(issue => `<li>${issue}</li>`).join('') + 
+                                '</ul>' : 
+                                '<p>✅ Keine Probleme gefunden!</p>'
+                            }
+                        </div>
+                    `;
+                    document.getElementById('productDescription').insertAdjacentHTML('afterend', qualityHtml);
+                }
+                
+                // Display technical specs
+                const techSpecsDiv = document.getElementById('technicalSpecs');
+                if (data.technical_specs && Object.keys(data.technical_specs).length > 0) {
+                    let specsHtml = '<h3>Technische Daten:</h3>';
+                    for (const [category, specs] of Object.entries(data.technical_specs)) {
+                        specsHtml += `<h4>${category}:</h4>`;
+                        
+                        // Prüfe ob specs ein Objekt oder ein primitiver Wert ist
+                        if (typeof specs === 'object' && specs !== null && !Array.isArray(specs)) {
+                            // specs ist ein Objekt -> zeige als Key-Value Paare
+                            specsHtml += '<ul>';
+                            for (const [key, value] of Object.entries(specs)) {
+                                specsHtml += `<li><strong>${key}:</strong> ${value}</li>`;
+                            }
+                            specsHtml += '</ul>';
+                        } else if (Array.isArray(specs)) {
+                            // specs ist ein Array
+                            specsHtml += '<ul>';
+                            specs.forEach(item => {
+                                specsHtml += `<li>${item}</li>`;
+                            });
+                            specsHtml += '</ul>';
+                        } else {
+                            // specs ist ein primitiver Wert (String, Number, etc.)
+                            specsHtml += `<p>${specs}</p>`;
+                        }
+                    }
+                    techSpecsDiv.innerHTML = specsHtml;
+                } else {
+                    techSpecsDiv.innerHTML = '<p>Keine technischen Daten verfügbar.</p>';
+                }
+                
+                document.getElementById('seoTitle').innerText = data.seo_title;
+                document.getElementById('seoDescription').innerText = data.seo_description;
+                document.getElementById('seoKeywords').innerText = data.seo_keywords;
+
+                result.classList.add('active');
+
+            } catch (error) {
+                alert('Fehler: ' + error.message);
+                console.error('Error:', error);
+            } finally {
+                loader.classList.remove('active');
+            }
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            const stars = document.querySelectorAll('#ratingStars .star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+            submitQuickFeedback(rating);
+        }
+
+        function setFeedbackRating(rating) {
+            feedbackRating = rating;
+            const stars = document.querySelectorAll('#feedbackRatingStars .star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        async function submitQuickFeedback(rating) {
+            if (!generatedText) return;
+
+            try {
+                const response = await fetch('/submit-feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_name: currentProductName,
+                        generated_text: generatedText,
+                        rating: rating
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('feedbackMessage').innerHTML = 
+                    `<div class="alert alert-success">${data.message}</div>`;
+
+            } catch (error) {
+                console.error('Feedback error:', error);
+            }
+        }
+
+        async function submitDetailedFeedback() {
+            const productName = document.getElementById('fbProductName').value;
+            const generatedText = document.getElementById('fbGeneratedText').value;
+            const comment = document.getElementById('fbComment').value;
+            const improved = document.getElementById('fbImproved').value;
+
+            // Prüfe ob mindestens ein Score gegeben wurde
+            const hasScores = Object.values(strukturierteScores).some(score => score > 0);
+            
+            if (!productName || !generatedText) {
+                alert('Bitte füllen Sie Produktname und generierten Text aus.');
+                return;
+            }
+            
+            if (!hasScores) {
+                alert('Bitte bewerten Sie mindestens ein Kriterium.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/submit-feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_name: productName,
+                        generated_text: generatedText,
+                        user_comment: comment || null,
+                        improved_version: improved || null,
+                        // Strukturierte Scores
+                        grammatik_score: strukturierteScores.grammatik || null,
+                        struktur_score: strukturierteScores.struktur || null,
+                        fab_format_score: strukturierteScores.fab || null,
+                        sprache_score: strukturierteScores.sprache || null,
+                        regelkonformitaet_score: strukturierteScores.regel || null,
+                        // Flags
+                        enthaelt_preise: document.getElementById('fbPreise').checked,
+                        enthaelt_urls: document.getElementById('fbUrls').checked,
+                        hat_nummerierungen: document.getElementById('fbNummerierung').checked,
+                        ist_fliesstext: document.getElementById('fbFliesstext').checked,
+                        korrekte_satzanzahl: document.getElementById('fbSatzanzahl').checked
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('feedbackResult').innerHTML = 
+                    `<div class="alert alert-success">${data.message}</div>`;
+
+                // Reset form
+                setTimeout(() => {
+                    document.getElementById('fbProductName').value = '';
+                    document.getElementById('fbGeneratedText').value = '';
+                    document.getElementById('fbComment').value = '';
+                    document.getElementById('fbImproved').value = '';
+                    
+                    // Reset scores
+                    strukturierteScores = { grammatik: 0, struktur: 0, fab: 0, sprache: 0, regel: 0 };
+                    ['grammatik', 'struktur', 'fab', 'sprache', 'regel'].forEach(cat => {
+                        document.querySelectorAll(`#${cat}Stars .star`).forEach(s => s.classList.remove('active'));
+                    });
+                    
+                    // Reset checkboxes
+                    document.getElementById('fbPreise').checked = false;
+                    document.getElementById('fbUrls').checked = false;
+                    document.getElementById('fbNummerierung').checked = false;
+                    document.getElementById('fbFliesstext').checked = false;
+                    document.getElementById('fbSatzanzahl').checked = false;
+                }, 2000);
+
+            } catch (error) {
+                alert('Fehler beim Absenden: ' + error.message);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/feedback-stats');
+                const stats = await response.json();
+
+                let html = `
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Gesamtes Feedback</h4>
+                            <div class="value">${stats.total || 0}</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Durchschnittsbewertung</h4>
+                            <div class="value">${stats.average_rating || 0} ⭐</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Trend</h4>
+                            <div class="value" style="font-size: 1.2rem;">${stats.improvement_trend || '-'}</div>
+                        </div>`;
+                
+                // Automatische Qualität anzeigen wenn vorhanden
+                if (stats.average_scores && stats.average_scores.auto_quality) {
+                    html += `
+                        <div class="stat-card">
+                            <h4>🤖 Auto-Qualität</h4>
+                            <div class="value">${stats.average_scores.auto_quality}/100</div>
+                        </div>`;
+                }
+                
+                html += `</div>`;
+                
+                // Strukturierte Scores anzeigen
+                if (stats.average_scores && Object.values(stats.average_scores).some(v => v !== null)) {
+                    html += `
+                        <h3 style="margin-top: 2rem;">📊 Durchschnittliche Bewertungen pro Kriterium</h3>
+                        <div class="stats-grid">`;
+                    
+                    if (stats.average_scores.grammatik) {
+                        html += `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <h4>✍️ Grammatik</h4>
+                                <div class="value">${stats.average_scores.grammatik}/5</div>
+                            </div>`;
+                    }
+                    if (stats.average_scores.struktur) {
+                        html += `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                                <h4>📝 Struktur</h4>
+                                <div class="value">${stats.average_scores.struktur}/5</div>
+                            </div>`;
+                    }
+                    if (stats.average_scores.fab_format) {
+                        html += `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                                <h4>🎯 FAB-Format</h4>
+                                <div class="value">${stats.average_scores.fab_format}/5</div>
+                            </div>`;
+                    }
+                    if (stats.average_scores.sprache) {
+                        html += `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                                <h4>🇩🇪 Sprache</h4>
+                                <div class="value">${stats.average_scores.sprache}/5</div>
+                            </div>`;
+                    }
+                    if (stats.average_scores.regelkonformitaet) {
+                        html += `
+                            <div class="stat-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                                <h4>✅ Regelkonformität</h4>
+                                <div class="value">${stats.average_scores.regelkonformitaet}/5</div>
+                            </div>`;
+                    }
+                    
+                    html += `</div>`;
+                }
+                
+                // Häufige Probleme anzeigen
+                if (stats.common_issues) {
+                    html += `
+                        <h3 style="margin-top: 2rem;">🚨 Häufige Probleme</h3>
+                        <div class="alert alert-info">
+                            <strong>Gefundene Probleme in generierten Texten:</strong><br>
+                            💰 Preise enthalten: ${stats.common_issues.preise_prozent}%<br>
+                            🔗 URLs enthalten: ${stats.common_issues.urls_prozent}%<br>
+                            🔢 Nummerierungen: ${stats.common_issues.nummerierung_prozent}%<br>
+                            ❌ Kein Fließtext: ${stats.common_issues.kein_fliesstext_prozent}%<br>
+                            📊 Falsche Struktur: ${stats.common_issues.falsche_struktur_prozent}%
+                        </div>`;
+                }
+                
+                html += `
+                    <div class="alert alert-info" style="margin-top: 2rem;">
+                        <strong>Bewertungsverteilung:</strong><br>
+                        5 Sterne: ${stats.ratings ? stats.ratings[5] : 0} | 
+                        4 Sterne: ${stats.ratings ? stats.ratings[4] : 0} | 
+                        3 Sterne: ${stats.ratings ? stats.ratings[3] : 0} | 
+                        2 Sterne: ${stats.ratings ? stats.ratings[2] : 0} | 
+                        1 Stern: ${stats.ratings ? stats.ratings[1] : 0}
+                    </div>
+                `;
+
+                document.getElementById('statsContent').innerHTML = html;
+
+            } catch (error) {
+                alert('Fehler beim Laden der Statistiken: ' + error.message);
+            }
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('productDescription').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ Text in Zwischenablage kopiert!');
+            });
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/text-history?limit=20');
+                const texts = await response.json();
+
+                if (texts.length === 0) {
+                    document.getElementById('historyContent').innerHTML = 
+                        '<p style="color: #666;">Noch keine Texte generiert.</p>';
+                    return;
+                }
+
+                let html = '';
+                texts.forEach((text, index) => {
+                    const date = new Date(text.timestamp);
+                    const dateStr = date.toLocaleString('de-DE');
+                    const ratingStars = text.rating ? '⭐'.repeat(text.rating) : '(Nicht bewertet)';
+                    
+                    html += `
+                        <div class="result-box active" style="margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div>
+                                    <h3 style="margin: 0;">${index + 1}. ${text.product_name}</h3>
+                                    <p style="color: #666; margin: 0.25rem 0;">
+                                        ${dateStr} | Stil: ${text.style} | ${ratingStars}
+                                    </p>
+                                </div>
+                                ${!text.rating ? `
+                                    <button onclick="showRatingModal('${text.id}')" 
+                                            style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                                        ⭐ Jetzt bewerten
+                                    </button>
+                                ` : ''}
+                            </div>
+                            
+                            <div class="result-content" style="max-height: 200px; overflow-y: auto; background: white; padding: 1rem; border-radius: 8px;">
+                                ${text.generated_text}
+                            </div>
+                            
+                            <div class="seo-box" style="margin-top: 1rem;">
+                                <p><strong>Meta Title:</strong> ${text.seo_title}</p>
+                                <p><strong>Meta Description:</strong> ${text.seo_description}</p>
+                                <p><strong>Keywords:</strong> ${text.seo_keywords}</p>
+                            </div>
+                            
+                            ${text.user_comment ? `
+                                <div class="alert alert-info" style="margin-top: 1rem;">
+                                    <strong>Kommentar:</strong> ${text.user_comment}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                document.getElementById('historyContent').innerHTML = html;
+
+            } catch (error) {
+                alert('Fehler beim Laden der Historie: ' + error.message);
+            }
+        }
+
+        async function showRatingModal(textId) {
+            const rating = prompt('Bewertung (1-5 Sterne):', '5');
+            if (!rating || rating < 1 || rating > 5) return;
+
+            const comment = prompt('Optional: Kommentar zur Bewertung', '');
+
+            try {
+                const response = await fetch('/rate-history-text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text_id: textId,
+                        rating: parseInt(rating),
+                        comment: comment || null
+                    })
+                });
+
+                const data = await response.json();
+                alert('✅ ' + data.message);
+                loadHistory(); // Reload
+
+            } catch (error) {
+                alert('Fehler: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
